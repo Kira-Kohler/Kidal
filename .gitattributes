@@ -1,0 +1,17 @@
+* text=auto
+*.rs text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.ps1 text eol=crlf
+*.md text eol=lf
+*.svg text eol=lf
+*.wav binary
+*.ttf binary
+*.ico binary
+*.png binary
+*.jpg binary
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.github export-ignore
+/README.md export-ignore
+/docs/media export-ignore

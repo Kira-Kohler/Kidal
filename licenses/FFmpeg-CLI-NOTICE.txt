@@ -1,0 +1,14 @@
+Kidal uses the unmodified ffmpeg.exe and ffprobe.exe programs from the Gyan.dev
+FFmpeg 9.1 full Windows build. The programs run as separate processes.
+Copyright (c) 2000-2026 the FFmpeg developers.
+These command-line tools are distributed under the GNU General Public License
+version 3, without warranty. See FFmpeg-CLI-LICENSE.txt for the license terms
+and FFmpeg-CLI-README.txt for the build configuration and dependency list.
+
+Upstream source and build information
+https://github.com/FFmpeg/FFmpeg/tree/74e4393595
+https://www.gyan.dev/ffmpeg/builds/
+https://github.com/GyanD/codexffmpeg
+
+The shared libraries used by the built-in recorder are a separate LGPL build.
+Their source, build options and licenses are listed in capture/FFmpeg-NOTICE.txt.

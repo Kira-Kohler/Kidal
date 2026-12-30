@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="500" viewBox="0 0 1600 500" role="img" aria-labelledby="title description">
+  <title id="title">Kidal · Gameplay capture for Windows</title>
+  <desc id="description">An illuminated F3 key hovers over a 30-second clip timeline.</desc>
+  <defs>
+    <linearGradient id="night" x2="1" y2=".6">
+      <stop stop-color="#101829"/><stop offset=".48" stop-color="#181f37"/><stop offset="1" stop-color="#12172d"/>
+    </linearGradient>
+    <radialGradient id="aurora">
+      <stop stop-color="#9074fc" stop-opacity=".85"/><stop offset=".44" stop-color="#6747ed" stop-opacity=".44"/><stop offset="1" stop-color="#412970" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".28" y2="1">
+      <stop stop-color="#f8f6ff"/><stop offset=".22" stop-color="#dcd3ff"/><stop offset=".77" stop-color="#ad99ff"/><stop offset="1" stop-color="#9780f6"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".98" y2=".14">
+      <stop stop-color="#8067de"/><stop offset=".1" stop-color="#aa93ff"/><stop offset=".36" stop-color="#7767d7"/><stop offset=".82" stop-color="#624cc0"/><stop offset="1" stop-color="#3c2d8a"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".38" y2="1">
+      <stop stop-color="#fff"/><stop offset=".6" stop-color="#cebbff"/><stop offset="1" stop-color="#9984f6"/>
+    </linearGradient>
+    <linearGradient id="levels">
+      <stop stop-color="#6e659f"/><stop offset=".32" stop-color="#a497ee"/><stop offset=".6" stop-color="#b099ff"/><stop offset=".83" stop-color="#e4dcff"/><stop offset="1" stop-color="#8676c6"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#9084df" stop-opacity="0"/><stop offset=".5" stop-color="#bdb1ff" stop-opacity=".45"/><stop offset="1" stop-color="#9084df" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse" patternTransform="skewX(-19)">
+      <path d="M42 0H0V42" stroke="#ded4ff" fill="none" stroke-opacity=".09" stroke-width="1.25"/>
+    </pattern>
+    <pattern id="ruler" width="50" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 0V9M10 0V4M20 0V4M30 0V4M40 0V4" stroke="#bcaeff" stroke-width="2" opacity=".47"/>
+    </pattern>
+    <filter id="blur" x="-60%" y="-70%" width="220%" height="260%"><feGaussianBlur stdDeviation="13"/></filter>
+    <clipPath id="frame"><rect width="1600" height="500" rx="27"/></clipPath>
+    <g id="spark" fill="#edeaff"><path d="M0-12Q1-1 10 0Q1 1 0 12Q-1 1-10 0Q-1-1 0-12Z"/></g>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#night)" d="M0 0H1600V500H0Z"/>
+    <ellipse cx="1184" cy="191" rx="605" ry="415" fill="url(#aurora)"/>
+    <path d="M645 0H1600V370H540Z" fill="url(#grid)" opacity=".74"/>
+    <g fill="none" stroke="url(#fade)" transform="rotate(-13 1170 202)">
+      <ellipse cx="1170" cy="202" rx="532" ry="133" stroke-width="1.5"/>
+      <ellipse cx="1170" cy="202" rx="405" ry="119" stroke-width="2"/>
+      <ellipse cx="1170" cy="202" rx="330" ry="103" stroke-width="2" stroke-dasharray="2 13"/>
+    </g>
+    <g fill="none" stroke="#b9a9ff" stroke-width="3" opacity=".62">
+      <path d="M846 85H821V110M1458 85H1483V110M846 307H821V282M1458 307H1483V282"/>
+    </g>
+    <g transform="translate(96 129) scale(1.35)">
+      <rect width="100" height="100" rx="23.5" fill="#a48bff"/>
+  <path fill="#101623" d="M18 19H37V81H18Z M30 49L60 19H84L44 59Z M32 55L46 40L84 81H60Z"/>
+  <path fill="#a48bff" d="M25 38L46 50L25 62Z"/>
+    </g>
+    <g transform="translate(298 145) skewX(-12) scale(1.1)" fill="#f8f9ff" fill-rule="evenodd">
+      <path d="M0 0H23V37L56 0H85L42 45L85 94H54L23 55V94H0Z"/>
+      <path d="M94 0H118V94H94Z"/>
+      <path d="M135 0H172Q220 0 220 46Q220 94 171 94H135ZM159 20V74H170Q195 74 195 46Q195 20 170 20Z"/>
+      <path d="M216 94L252 0H284L320 94H293L287 75H248L242 94ZM254 56H281L268 17Z"/>
+      <path d="M330 0H354V73H400V94H330Z"/>
+    </g>
+    <text x="98" y="324" font-family="Segoe UI, Arial, sans-serif" font-size="37" font-weight="500" fill="#d9def3" letter-spacing=".1">Gameplay capture for Windows</text>
+    <g transform="translate(1157 179) rotate(-12) skewX(8)">
+      <rect x="-151" y="-55" width="310" height="205" rx="51" fill="#120f31" opacity=".72" filter="url(#blur)"/>
+      <rect x="-152" y="-69" width="304" height="218" rx="46" fill="#a28cff" filter="url(#blur)"/>
+      <rect x="-155" y="-81" width="310" height="218" rx="46" fill="#201844" stroke="#9981ff" stroke-width="4"/>
+      <rect x="-151" y="-88" width="302" height="216" rx="43" fill="url(#rim)" stroke="#d4c2ff" stroke-opacity=".6" stroke-width="2"/>
+      <path d="M-148 28L-135-70H134L148 28L151 84Q150 128 103 128H-103Q-149 128-151 84Z" fill="url(#rim)"/>
+      <rect x="-143" y="-111" width="286" height="210" rx="43" fill="url(#glass)" stroke="url(#edge)" stroke-width="5"/>
+      <rect x="-132" y="-100" width="264" height="188" rx="35" fill="none" stroke="#fefbff" stroke-opacity=".38" stroke-width="2"/>
+      <path d="M-70 38V-46H-8V-28H-49V-11H-14V6H-49V38ZM5-41Q19-49 37-49Q68-49 68-26Q68-11 52-6Q72-2 72 15Q72 41 36 41Q17 41 3 34L8 16Q20 23 34 23Q50 23 50 13Q50 3 34 3H21V-13H33Q47-13 47-23Q47-32 34-32Q21-32 10-25Z" fill="#282049"/>
+      <path d="M-87 111H86" stroke="#e7dfff" stroke-width="3.5" stroke-linecap="round" opacity=".56"/>
+    </g>
+    <g fill="#e2dbff">
+      <circle cx="872" cy="148" r="3"/><circle cx="1397" cy="254" r="3"/><circle cx="949" cy="289" r="2"/><circle cx="1408" cy="61" r="2"/>
+    </g>
+    <use href="#spark" transform="translate(916 114) scale(1.2)"/><use href="#spark" transform="translate(1373 98) scale(.8)"/>
+    <use href="#spark" transform="translate(1445 220) scale(1.1)"/><use href="#spark" transform="translate(896 265) scale(.6)"/>
+    <rect x="95" y="378" width="1408" height="9" fill="url(#ruler)"/>
+    <path d="M95 377H1503" stroke="#a795ed" stroke-opacity=".45"/>
+    <path d="M96 416v12M106 418v8M115 414v16M125 409v26M135 413v18M145 417v10M154 413v18M164 409v26M174 415v14M183 418v8M193 416v12M203 416v12M212 418v8M222 419v6M232 418v8M242 416v12M251 418v8M261 419v6M271 417v10M280 415v14M290 417v10M300 419v6M309 416v12M319 414v16M329 416v12M339 418v8M348 412v20M358 405v34M368 410v24M377 415v14M387 405v34M397 399v46M406 410v24M416 416v12M426 408v28M436 405v34M445 412v20M455 415v14M465 405v34M474 398v48M484 408v28M494 414v16M503 403v38M513 401v42M523 413v18M533 417v10M542 414v16M552 415v14M562 418v8M571 419v6M581 418v8M591 418v8M600 419v6M610 419v6M620 416v12M630 414v16M639 417v10M649 418v8M659 412v20M668 409v26M678 415v14M688 416v12M697 410v24M707 410v24M717 416v12M727 418v8M736 414v16M746 414v16M756 417v10M765 417v10M775 409v26M785 404v36M794 412v20M804 413v18M814 399v46M824 399v46M833 412v20M843 414v16M853 408v28M862 411v22M872 417v10M882 418v8M891 417v10M901 418v8M911 419v6M920 420v4M930 419v6M940 419v6M950 419v6M959 419v6M969 418v8M979 417v10M988 419v6M998 418v8M1008 416v12M1017 416v12M1027 418v8M1037 418v8M1047 414v16M1056 414v16M1066 417v10M1076 415v14M1085 406v32M1095 405v34M1105 414v16M1115 412v20M1124 401v42M1134 404v36M1144 415v14M1153 415v14M1163 410v24M1173 413v18M1182 418v8M1192 418v8M1202 415v14M1212 416v12M1221 419v6M1231 418v8M1241 416v12M1250 417v10M1260 419v6M1270 418v8M1279 415v14M1289 414v16M1299 418v8M1309 415v14M1318 409v26M1328 411v22M1338 417v10M1347 414v16M1357 407v30M1367 408v28M1376 415v14M1386 410v24M1396 398v48M1406 401v42M1415 414v16M1425 409v26M1435 401v42M1444 409v26M1454 417v10M1464 416v12M1473 415v14M1483 418v8M1493 419v6M1503 419v6" stroke="url(#levels)" stroke-width="4" stroke-linecap="round"/>
+    <path d="M1334 379V458" stroke="#ff818d" stroke-width="3"/>
+    <path d="M1325 369H1343V380L1334 389L1325 380Z" fill="#ff818d"/>
+    <rect width="1600" height="500" rx="27" fill="none" stroke="#8c85be" stroke-opacity=".37" stroke-width="3"/>
+  </g>
+</svg>

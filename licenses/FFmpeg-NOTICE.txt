@@ -1,0 +1,141 @@
+FFmpeg shared libraries used by Kidal
+=====================================
+
+FFmpeg n8.1.4-54-gc9f829d653-20261229
+Copyright (c) 2000-2026 the FFmpeg developers
+
+Kidal uses the unmodified shared libraries listed below under the GNU
+Lesser General Public License, version 3 or any later version. The
+libraries come without warranty. The accompanying COPYING.LGPLv3.txt
+and COPYING.GPLv3.txt contain the license terms. The libraries can be
+replaced with compatible modified versions.
+
+Source code
+-----------
+FFmpeg revision c9f829d6537c35a5754b54464cc884e3ad4b69ac
+https://github.com/FFmpeg/FFmpeg/archive/c9f829d6537c35a5754b54464cc884e3ad4b69ac.tar.gz
+https://github.com/FFmpeg/FFmpeg/tree/c9f829d6537c35a5754b54464cc884e3ad4b69ac
+
+Windows x64 shared LGPL build for the FFmpeg 8.1 release branch
+Build recipes, toolchain and dependency definitions
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/archive/a6222845551dbde93de4ada2df6b9e3b0057830a.tar.gz
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/a6222845551dbde93de4ada2df6b9e3b0057830a
+
+Binary distribution
+-------------------
+https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-29-12-42/ffmpeg-n8.1.4-54-gc9f829d653-win64-lgpl-shared-8.1.zip
+Archive SHA-256
+e7d9a01de4099930fe6f4b9675f75d3ef8050b0e88ad44070afc7dc2f1eabc71
+
+Shared library SHA-256 values
+9d5c6a5ad56adc9ea433da4dc907d91c7d3a07b0151e35aca9ab185bdcbffb00  avcodec-62.dll
+fe78aa927befe1adffda19238f2f96dae9081f3bf3284b56d812c7b70a4a1c9c  avfilter-11.dll
+7539267e8d02a142da7a7039c19c0e09429890af6ffd96298b83629b93bbfc6d  avformat-62.dll
+3bdcd119010c3c615796e18a89d3821dd80822961081c92a29458eb1011cf288  avutil-60.dll
+adc643a9403cb2de1057b0570ba6378ef957c32ab6ea8368dca89627a57e39aa  swresample-6.dll
+8fed3c77848b5bf9731e3bfc7bf83fd70e90b84fc3ddbfbbd94d9af695bb13fd  swscale-9.dll
+
+FFmpeg configuration options
+----------------------------
+--prefix=/ffbuild/prefix
+--pkg-config-flags=--static
+--pkg-config=pkg-config
+--cross-prefix=x86_64-w64-mingw32-
+--arch=x86_64
+--target-os=mingw32
+--enable-version3
+--disable-debug
+--enable-shared
+--disable-static
+--disable-w32threads
+--enable-pthreads
+--enable-iconv
+--enable-zlib
+--enable-libxml2
+--enable-libzimg
+--enable-libvmaf
+--enable-fontconfig
+--enable-libharfbuzz
+--enable-libfreetype
+--enable-libfribidi
+--enable-lcms2
+--enable-vulkan
+--enable-libshaderc
+--enable-libdav1d
+--enable-libvorbis
+--enable-librav1e
+--enable-librsvg
+--disable-libxcb
+--disable-xlib
+--disable-libpulse
+--enable-gmp
+--enable-lzma
+--enable-liblcevc-dec
+--enable-opencl
+--enable-amf
+--enable-libaom
+--disable-avisynth
+--enable-chromaprint
+--disable-libdavs2
+--disable-libdvdread
+--disable-libdvdnav
+--disable-libfdk-aac
+--enable-ffnvcodec
+--enable-cuda-llvm
+--disable-frei0r
+--enable-libgme
+--enable-libkvazaar
+--enable-libaribb24
+--enable-libaribcaption
+--enable-libass
+--enable-libbluray
+--enable-libjxl
+--enable-libmp3lame
+--enable-libopus
+--enable-libplacebo
+--enable-librist
+--enable-libssh
+--enable-libtheora
+--enable-libvpx
+--enable-libwebp
+--enable-libzmq
+--enable-lv2
+--enable-libvpl
+--enable-openal
+--enable-liboapv
+--enable-libopencore-amrnb
+--enable-libopencore-amrwb
+--enable-libopenh264
+--enable-libopenjpeg
+--enable-libopenmpt
+--disable-librubberband
+--enable-schannel
+--enable-sdl2
+--enable-libsnappy
+--enable-libsoxr
+--enable-libsrt
+--enable-libsvtav1
+--enable-libtwolame
+--enable-libuavs3d
+--disable-libdrm
+--enable-vaapi
+--enable-vapoursynth
+--disable-libvidstab
+--enable-libvvenc
+--disable-whisper
+--disable-libx264
+--disable-libx265
+--disable-libxavs2
+--disable-libxvid
+--disable-libzvbi
+--extra-cflags=-DLIBTWOLAME_STATIC
+--extra-cxxflags=
+--extra-libs=-lgomp
+--extra-ldflags=-pthread
+--extra-ldexeflags=
+--cc=x86_64-w64-mingw32-gcc
+--cxx=x86_64-w64-mingw32-g++
+--ar=x86_64-w64-mingw32-gcc-ar
+--ranlib=x86_64-w64-mingw32-gcc-ranlib
+--nm=x86_64-w64-mingw32-gcc-nm
+--extra-version=20261229

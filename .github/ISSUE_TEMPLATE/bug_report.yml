@@ -1,0 +1,52 @@
+name: Report a bug
+description: Help us reproduce a problem in Kidal on Windows.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Check existing issues](https://github.com/Kira-Kohler/Kidal/issues) first. Reports are public. Keep session files, tokens, private clips and chat messages out of your report.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem happen?
+      options:
+        - Recording or clip shortcut
+        - Microphone or app audio
+        - Library or playback
+        - Editing or export
+        - Medal sign-in, sync or sharing
+        - Startup, settings or system tray
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: symptoms
+    attributes:
+      label: What happened?
+      description: Describe what you expected and what happened instead. Include any error message after removing personal details.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: List the steps in order. If it happens intermittently, tell us how often.
+      placeholder: |
+        1. Select separate audio tracks for the game and Discord.
+        2. Press F3 during a call.
+        3. Open the saved clip in the audio mixer.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Kidal and Windows versions
+      description: Include the Kidal version or commit if known, how you installed it and your Windows version.
+      placeholder: Microsoft Store, Windows 11 24H2
+  - type: textarea
+    id: setup
+    attributes:
+      label: Recording setup
+      description: For capture or audio problems, include your GPU, recording settings, audio devices and track mode.
+      placeholder: RTX 3060, 1080p at 60 FPS, 25 Mbps, USB microphone, separate app tracks
