@@ -1,7 +1,7 @@
 #[cfg(windows)]
 mod embedded;
 
-use crate::audio_router::AudioBuffer;
+use crate::audio_router::{AudioBuffer, CAPTURE_STALL};
 use crate::audio_sources::{AudioSource, default_sources, track_labels, validate_sources};
 use crate::library::{ffmpeg_program, hidden_command, publish_clip, run_media_command};
 use serde::{Deserialize, Serialize};
@@ -176,7 +176,13 @@ impl CaptureSettings {
 #[derive(Debug)]
 pub enum RecorderEvent {
     Starting,
-    Started { encoder: String },
+    Recovering {
+        delay_seconds: u64,
+        encoder_error: Option<String>,
+    },
+    Started {
+        encoder: String,
+    },
     Stopped,
     Saved(PathBuf),
     Error(String),
@@ -332,6 +338,17 @@ struct CaptureSession {
     started_at: Instant,
 }
 
+enum BufferHealth {
+    Ready(u32),
+    Recover { encoder_error: Option<String> },
+}
+
+struct PendingRestart {
+    at: Instant,
+    settings: CaptureSettings,
+    reduce_load: bool,
+}
+
 struct AudioSpec {
     device: cpal::Device,
     config: cpal::SupportedStreamConfig,
@@ -339,6 +356,7 @@ struct AudioSpec {
 
 struct AudioCapture {
     stop: Arc<AtomicBool>,
+    buffer: Arc<AudioBuffer>,
     error: Arc<Mutex<Option<String>>>,
     thread: Option<JoinHandle<()>>,
 }
@@ -425,13 +443,14 @@ impl AudioCapture {
         let microphone = settings.microphone.clone();
         let sources = settings.audio_sources.clone();
         let (ready_tx, ready_rx) = mpsc::sync_channel(1);
+        let timeline = Arc::new(
+            AudioBuffer::at(layout.rate as usize, layout.channels(), started_at)
+                .with_capture_levels(layout.desktop_channels, layout.separate),
+        );
+        let buffer = timeline.clone();
         let thread = thread::Builder::new()
             .name("kidal-audio".into())
             .spawn(move || {
-                let buffer = Arc::new(
-                    AudioBuffer::at(layout.rate as usize, layout.channels(), started_at)
-                        .with_capture_levels(layout.desktop_channels, layout.separate),
-                );
                 let streams = (|| {
                     let mic = if layout.microphone {
                         Some(crate::microphone::start(
@@ -473,6 +492,7 @@ impl AudioCapture {
         match ready_rx.recv_timeout(Duration::from_secs(4)) {
             Ok(Ok(())) => Ok(Self {
                 stop,
+                buffer: timeline,
                 error,
                 thread: Some(thread),
             }),
@@ -643,10 +663,16 @@ impl Drop for CaptureSession {
 }
 
 impl CaptureSession {
-    fn update_buffer(&mut self, saving: bool) -> Result<Option<u32>, String> {
+    fn update_buffer(&mut self, saving: bool) -> Result<BufferHealth, String> {
         match &mut self.backend {
             #[cfg(windows)]
-            CaptureBackend::Embedded(capture) => capture.check()?,
+            CaptureBackend::Embedded(capture) => {
+                if let Err(message) = capture.check() {
+                    return Ok(BufferHealth::Recover {
+                        encoder_error: Some(message),
+                    });
+                }
+            }
             CaptureBackend::Process { child, .. } => {
                 if let Some(status) = child
                     .try_wait()
@@ -657,12 +683,21 @@ impl CaptureSession {
                 }
             }
         }
-        if let Some(error) = self.audio.as_ref().and_then(AudioCapture::take_error) {
-            return Err(error);
+        if let Some(audio) = &self.audio {
+            if let Some(error) = audio.take_error() {
+                return Err(error);
+            }
+            if audio.buffer.is_stalled() {
+                return Ok(BufferHealth::Recover {
+                    encoder_error: None,
+                });
+            }
         }
         let segments = completed_segments(&self.directory, false)?;
         if replay_is_behind(&segments, self.started_at.elapsed()) {
-            return Ok(None);
+            return Ok(BufferHealth::Recover {
+                encoder_error: None,
+            });
         }
         let limit = self.settings.duration_seconds;
         let keep = limit as usize + 3;
@@ -682,7 +717,9 @@ impl CaptureSession {
                 return Err(format!("Could not free up replay buffer space: {error}"));
             }
         }
-        Ok(Some(continuous_tail(&segments, limit as usize).len() as u32))
+        Ok(BufferHealth::Ready(
+            continuous_tail(&segments, limit as usize).len() as u32,
+        ))
     }
 
     fn save_clip(
@@ -741,10 +778,11 @@ fn recording_worker(
     buffered: Arc<AtomicU32>,
 ) {
     let mut session: Option<CaptureSession> = None;
-    let mut last_recovery: Option<Instant> = None;
-    let start = |settings| {
+    let mut restart: Option<PendingRestart> = None;
+    let mut retry_delay = 0u64;
+    let start = |settings, reduce_load| {
         let _ = events.send(RecorderEvent::Starting);
-        match start_session(settings) {
+        match start_session(settings, reduce_load) {
             Ok(new_session) => {
                 active.store(true, Ordering::SeqCst);
                 let _ = events.send(RecorderEvent::Started {
@@ -764,14 +802,19 @@ fn recording_worker(
                 if session.is_some() {
                     continue;
                 }
-                last_recovery = None;
-                session = start(settings);
+                restart = None;
+                retry_delay = 0;
+                session = start(settings, false);
             }
             Ok(RecorderCommand::Stop) => {
+                restart = None;
                 active.store(false, Ordering::SeqCst);
                 buffered.store(0, Ordering::SeqCst);
                 session.take();
                 let _ = events.send(RecorderEvent::Stopped);
+            }
+            Ok(RecorderCommand::Save(_)) if restart.is_some() => {
+                saving.fetch_sub(1, Ordering::SeqCst);
             }
             Ok(RecorderCommand::Save(triggered_at)) => {
                 let result = session
@@ -793,25 +836,34 @@ fn recording_worker(
             Ok(RecorderCommand::Shutdown) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
+        if restart
+            .as_ref()
+            .is_some_and(|pending| Instant::now() >= pending.at)
+            && let Some(pending) = restart.take()
+        {
+            session = start(pending.settings, pending.reduce_load);
+        }
         if let Some(current) = session.as_mut() {
             match current.update_buffer(saving.load(Ordering::SeqCst) != 0) {
-                Ok(Some(seconds)) => buffered.store(seconds, Ordering::SeqCst),
-                Ok(None) => {
+                Ok(BufferHealth::Ready(seconds)) => buffered.store(seconds, Ordering::SeqCst),
+                Ok(BufferHealth::Recover { encoder_error }) => {
                     let settings = current.settings.clone();
+                    if current.started_at.elapsed() >= Duration::from_secs(30) {
+                        retry_delay = 0;
+                    }
                     active.store(false, Ordering::SeqCst);
                     buffered.store(0, Ordering::SeqCst);
+                    restart = Some(PendingRestart {
+                        at: Instant::now() + Duration::from_secs(retry_delay),
+                        settings,
+                        reduce_load: encoder_error.is_some() || retry_delay > 0,
+                    });
+                    let _ = events.send(RecorderEvent::Recovering {
+                        delay_seconds: retry_delay,
+                        encoder_error,
+                    });
+                    retry_delay = (retry_delay * 2).clamp(1, 15);
                     session.take();
-                    if last_recovery.is_some_and(|time| time.elapsed() < Duration::from_secs(30)) {
-                        let _ = events.send(RecorderEvent::Error(
-                            "Capture can't keep up. Lower the frame rate or resolution, then restart recording.".into(),
-                        ));
-                    } else {
-                        last_recovery = Some(Instant::now());
-                        let _ = events.send(RecorderEvent::Error(
-                            "Capture fell behind. Restarting the replay buffer to keep clips current.".into(),
-                        ));
-                        session = start(settings);
-                    }
                 }
                 Err(error) => {
                     active.store(false, Ordering::SeqCst);
@@ -917,7 +969,7 @@ fn start_embedded(settings: &CaptureSettings, runtime: &Path) -> Result<CaptureS
     let (spec, layout) = capture_audio_layout(settings)?;
     let directory = new_session_directory()?;
     let result = (|| {
-        let (mut capture, sink, started_at) =
+        let (capture, sink, started_at) =
             embedded::Session::start(runtime, &directory, settings, layout)?;
         let audio = if settings.has_audio() {
             Some(AudioCapture::start(
@@ -926,25 +978,28 @@ fn start_embedded(settings: &CaptureSettings, runtime: &Path) -> Result<CaptureS
         } else {
             None
         };
-        let until = Instant::now() + Duration::from_secs(4);
+        let mut session = CaptureSession {
+            backend: CaptureBackend::Embedded(capture),
+            audio,
+            directory: directory.clone(),
+            ffmpeg: ffmpeg_program(),
+            settings: settings.clone(),
+            encoder: "NVIDIA NVENC · In-app capture".into(),
+            export: None,
+            started_at,
+        };
+        let until = Instant::now() + CAPTURE_STALL;
         while Instant::now() < until {
-            capture.check()?;
-            if let Some(message) = audio.as_ref().and_then(AudioCapture::take_error) {
-                return Err(message);
+            match session.update_buffer(false)? {
+                BufferHealth::Ready(0) => thread::sleep(Duration::from_millis(50)),
+                BufferHealth::Ready(_) => return Ok(session),
+                BufferHealth::Recover {
+                    encoder_error: Some(error),
+                } => return Err(error),
+                BufferHealth::Recover {
+                    encoder_error: None,
+                } => break,
             }
-            if !completed_segments(&directory, false)?.is_empty() {
-                return Ok(CaptureSession {
-                    backend: CaptureBackend::Embedded(capture),
-                    audio,
-                    directory: directory.clone(),
-                    ffmpeg: ffmpeg_program(),
-                    settings: settings.clone(),
-                    encoder: "NVIDIA NVENC · In-app capture".into(),
-                    export: None,
-                    started_at,
-                });
-            }
-            thread::sleep(Duration::from_millis(50));
         }
         Err("The internal recorder did not produce video in time.".into())
     })();
@@ -954,7 +1009,7 @@ fn start_embedded(settings: &CaptureSettings, runtime: &Path) -> Result<CaptureS
     result
 }
 
-fn start_session(settings: CaptureSettings) -> Result<CaptureSession, String> {
+fn start_session(settings: CaptureSettings, reduce_load: bool) -> Result<CaptureSession, String> {
     settings.validate()?;
     let ffmpeg = ffmpeg_program();
     let displays = capture_displays();
@@ -965,7 +1020,8 @@ fn start_session(settings: CaptureSettings) -> Result<CaptureSession, String> {
         .map_err(|error| format!("Could not open the clips folder: {error}"))?;
     let mut failures = Vec::new();
     #[cfg(windows)]
-    if settings.display_index == 0
+    if !reduce_load
+        && settings.display_index == 0
         && display.width.is_multiple_of(2)
         && display.height.is_multiple_of(2)
         && let Ok(exe) = std::env::current_exe()
@@ -985,6 +1041,9 @@ fn start_session(settings: CaptureSettings) -> Result<CaptureSession, String> {
         CaptureMode::NvencGdi,
         CaptureMode::Software,
     ] {
+        if reduce_load && mode == CaptureMode::Nvenc {
+            continue;
+        }
         if mode.desktop_duplication() && settings.display_index != 0 {
             continue;
         }
@@ -1414,7 +1473,7 @@ fn closed_seconds(segments: &[PathBuf]) -> u64 {
 }
 
 fn replay_is_behind(segments: &[PathBuf], elapsed: Duration) -> bool {
-    elapsed.abs_diff(Duration::from_secs(closed_seconds(segments))) >= Duration::from_secs(4)
+    elapsed.abs_diff(Duration::from_secs(closed_seconds(segments))) >= CAPTURE_STALL
 }
 
 fn continuous_tail(segments: &[PathBuf], count: usize) -> &[PathBuf] {
@@ -1478,7 +1537,7 @@ impl ReplayWindow {
         directory: &Path,
         triggered_at: Duration,
     ) -> Result<Vec<PathBuf>, String> {
-        let deadline = Instant::now() + Duration::from_secs(3);
+        let deadline = Instant::now() + CAPTURE_STALL;
         loop {
             let segments = completed_segments(directory, false)?;
             if let Some(selected) = self.select(&segments)? {

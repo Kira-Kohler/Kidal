@@ -844,6 +844,7 @@ impl MedalApp {
     }
 
     pub(super) fn open_clip(&mut self, ctx: &egui::Context, clip: Clip, editing: bool) {
+        self.selection = None;
         self.online.stop_playback();
         self.leave_sign_in();
         let mut player = Player::open(clip.path.clone(), ctx);

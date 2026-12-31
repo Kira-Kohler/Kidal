@@ -478,7 +478,7 @@ fn poll_external_response(client: &Client, url: &str) -> Result<Option<Value>, E
     let response = client
         .get(url)
         .header("Accept", "application/json")
-        .header("Medal-User-Agent", "Kidal/0.2.0 (Windows; string_id_v2)")
+        .header("Medal-User-Agent", crate::MEDAL_USER_AGENT)
         .send()
         .map_err(|_| {
             ExternalPollError::Transient(
@@ -620,7 +620,7 @@ fn http_client() -> Result<Client, String> {
         .connect_timeout(Duration::from_secs(10))
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent("Kidal/0.2.0")
+        .user_agent(crate::USER_AGENT)
         .build()
         .map_err(|_| "Could not create a secure connection to Medal.".into())
 }
@@ -628,7 +628,7 @@ fn http_client() -> Result<Client, String> {
 fn request_json(request: reqwest::blocking::RequestBuilder) -> Result<Value, String> {
     let response = request
         .header("Accept", "application/json")
-        .header("Medal-User-Agent", "Kidal/0.2.0 (Windows; string_id_v2)")
+        .header("Medal-User-Agent", crate::MEDAL_USER_AGENT)
         .send()
         .map_err(|error| {
             if error.is_timeout() {

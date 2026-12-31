@@ -202,18 +202,16 @@ impl Config {
         atomic_write(&app_data_dir().join("settings.json"), &bytes)
     }
 
-    pub fn toggle_favorite(&mut self, path: &Path) {
-        if self.favorites.iter().any(|favorite| favorite == path) {
-            self.favorites.retain(|favorite| favorite != path);
-        } else {
-            self.favorites.push(path.to_path_buf());
-        }
+    pub fn remove_favorites(&mut self, keys: &HashSet<PathBuf>) {
+        self.favorites
+            .retain(|path| !keys.contains(&comparable_path(path)));
     }
 }
 
 #[derive(Clone, Debug)]
 pub struct Clip {
     pub path: PathBuf,
+    pub version: Option<crate::platform::LocalClipVersion>,
     pub title: String,
     pub duration_seconds: f64,
     pub size_bytes: u64,
@@ -850,6 +848,7 @@ fn clip_from_metadata(
         .unwrap_or_default();
     Clip {
         path,
+        version: crate::platform::LocalClipVersion::from_metadata(metadata),
         title,
         duration_seconds,
         size_bytes: metadata.len(),

@@ -367,6 +367,16 @@ pub struct LocalClipVersion {
     created: Option<std::time::SystemTime>,
 }
 
+impl LocalClipVersion {
+    pub(crate) fn from_metadata(metadata: &std::fs::Metadata) -> Option<Self> {
+        Some(Self {
+            size_bytes: metadata.len(),
+            modified: metadata.modified().ok()?,
+            created: metadata.created().ok(),
+        })
+    }
+}
+
 pub fn local_clip_version(path: &Path) -> Result<LocalClipVersion, String> {
     if !path.is_absolute()
         || !crate::library::is_video(path)
@@ -406,13 +416,8 @@ pub fn local_clip_version(path: &Path) -> Result<LocalClipVersion, String> {
     if !metadata.file_type().is_file() || !crate::library::available_locally(&metadata) {
         return Err("Choose a regular video downloaded to this PC.".into());
     }
-    Ok(LocalClipVersion {
-        size_bytes: metadata.len(),
-        modified: metadata
-            .modified()
-            .map_err(|_| "Could not verify this version of the clip.".to_owned())?,
-        created: metadata.created().ok(),
-    })
+    LocalClipVersion::from_metadata(&metadata)
+        .ok_or_else(|| "Could not verify this version of the clip.".to_owned())
 }
 
 pub fn recycle_clip(path: &Path, confirmed_version: &LocalClipVersion) -> Result<(), String> {

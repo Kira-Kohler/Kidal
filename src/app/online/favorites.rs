@@ -1,7 +1,6 @@
 use super::*;
 use crate::library::favorites::Catalog;
 use std::collections::BTreeSet;
-use std::path::Path;
 
 #[derive(Default)]
 pub(super) struct Favorites {
@@ -137,34 +136,31 @@ impl MedalApp {
         self.filter_dirty = true;
     }
 
-    pub(in crate::app) fn change_local_favorite(&mut self, path: &Path) {
-        let key = library::comparable_path(path);
-        let starred = self
-            .clips
+    pub(in crate::app) fn set_local_favorites(&mut self, paths: Vec<PathBuf>, favorite: bool) {
+        let keys = paths
             .iter()
-            .any(|clip| clip.path == path && clip.favorite);
-        if self.online.favorites.imported.contains(&key)
-            && let Some(user) = &self.auth.user
-        {
-            let hidden = self
-                .config
-                .hidden_medal_favorites
-                .entry(user.id.clone())
-                .or_default();
-            if starred {
-                hidden.insert(key.clone());
-            } else {
-                hidden.remove(&key);
+            .map(|p| library::comparable_path(p))
+            .collect::<HashSet<_>>();
+        if let Some(user) = &self.auth.user {
+            for key in keys.intersection(&self.online.favorites.imported) {
+                let hidden = self
+                    .config
+                    .hidden_medal_favorites
+                    .entry(user.id.clone())
+                    .or_default();
+                if favorite {
+                    hidden.remove(key);
+                } else {
+                    hidden.insert(key.clone());
+                }
             }
         }
-        if starred {
-            self.config
-                .favorites
-                .retain(|p| library::comparable_path(p) != key);
-        } else {
-            self.config.toggle_favorite(path);
+        self.config.remove_favorites(&keys);
+        if favorite {
+            self.config.favorites.extend(paths);
         }
         self.update_favorite_flags();
+        self.persist();
     }
 
     pub(in crate::app) fn medal_favorite_card(

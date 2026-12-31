@@ -108,8 +108,11 @@ impl MedalApp {
     }
 
     pub(super) fn toggle_favorite(&mut self, path: &std::path::Path) {
-        self.change_local_favorite(path);
-        self.persist();
+        let starred = self
+            .clips
+            .iter()
+            .any(|clip| clip.path == path && clip.favorite);
+        self.set_local_favorites(vec![path.to_owned()], !starred);
     }
 
     fn favorite_tiles(&self) -> Vec<Tile> {
@@ -290,6 +293,7 @@ impl MedalApp {
                     color,
                 );
                 if response.clicked() && !active {
+                    self.selection = None;
                     if !remote {
                         self.leave_sign_in();
                     }
@@ -367,6 +371,16 @@ impl MedalApp {
             {
                 self.large_cards = !self.large_cards;
             }
+            if !favorites && !self.visible.is_empty() {
+                let select = if width >= 820.0 {
+                    theme::action(ui, Icon::Check, "Select", false)
+                } else {
+                    theme::icon_button(ui, Icon::Check, "Select clips", 34.0, MUTED)
+                };
+                if select.on_hover_text("Select multiple clips or Ctrl-click a clip").clicked() {
+                    self.selection = Some(selection::Selection::default());
+                }
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if favorites && self.auth.user.is_none() {
                     if theme::action(ui, Icon::User, "Sign in to Medal", false).clicked() {
@@ -433,7 +447,7 @@ impl MedalApp {
                 .show(ui, |ui| self.cloud_library_page(ui, ctx));
             return;
         }
-        let reset = self.toolbar(ui, ctx);
+        let reset = !self.selection_toolbar(ui, ctx) && self.toolbar(ui, ctx);
         if favorites && let Some(problem) = self.online.favorites_problem().map(str::to_owned) {
             ui.horizontal_wrapped(|ui| {
                 ui.colored_label(RED, problem);
@@ -594,10 +608,19 @@ impl MedalApp {
         }
         let img = Rect::from_min_max(card.min, card.max - vec2(0.0, CLIP_FOOTER));
         let p = ui.painter();
+        let selecting = self.selection.is_some();
         let on_image = ui
-            .interact(img, ui.id().with("play"), Sense::click_and_drag())
+            .interact(
+                if selecting { card } else { img },
+                ui.id().with(if selecting { "select" } else { "play" }),
+                if selecting {
+                    Sense::click()
+                } else {
+                    Sense::click_and_drag()
+                },
+            )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
-        let show_play = on_image.hovered() || on_image.has_focus();
+        let show_play = !selecting && (on_image.hovered() || on_image.has_focus());
         let corners = PREVIEW_CORNERS;
         p.rect_filled(card, 14, PANEL);
         p.rect_filled(img, corners, SIDEBAR);
@@ -660,35 +683,6 @@ impl MedalApp {
             vec2(size.x - 85.0, 24.0),
         );
         theme::clipped_text(p, title_rect, &clip_name(clip), theme::bold(15.5), TEXT);
-        let title = ui
-            .interact(title_rect, ui.id().with("title"), Sense::click())
-            .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text(clip.path.to_string_lossy());
-        let star =
-            Rect::from_center_size(img.right_bottom() + vec2(-51.0, 21.0), Vec2::splat(30.0));
-        if card_button(
-            ui,
-            star,
-            if clip.favorite {
-                Icon::Starred
-            } else {
-                Icon::Star
-            },
-            if clip.favorite {
-                "Remove from favorites"
-            } else {
-                "Add to favorites"
-            },
-            if clip.favorite {
-                theme::accent()
-            } else {
-                MUTED
-            },
-        )
-        .clicked()
-        {
-            self.toggle_favorite(&clip.path);
-        }
         let center = img.left_bottom() + vec2(20.0, 45.0);
         theme::icon(
             p,
@@ -724,8 +718,65 @@ impl MedalApp {
                 suffix,
                 MUTED,
             );
-            ui.interact(details, ui.id().with("details"), Sense::hover())
-                .on_hover_text(full);
+            if !selecting {
+                ui.interact(details, ui.id().with("details"), Sense::hover())
+                    .on_hover_text(full);
+            }
+        }
+        if let Some(selection) = &self.selection {
+            selection.paint(ui, card, clip, show_actions);
+            on_image.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::WidgetType::Checkbox,
+                    true,
+                    selection.contains(clip),
+                    clip_name(clip),
+                )
+            });
+            if clip.favorite {
+                theme::icon(
+                    p,
+                    Icon::Starred,
+                    Rect::from_center_size(
+                        img.right_bottom() + vec2(-21.0, 21.0),
+                        Vec2::splat(15.0),
+                    ),
+                    theme::accent(),
+                );
+            }
+            if on_image.clicked() {
+                self.select_clip(clip, ui.input(|i| i.modifiers.shift));
+            }
+            return;
+        }
+        let title = ui
+            .interact(title_rect, ui.id().with("title"), Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand)
+            .on_hover_text(clip.path.to_string_lossy());
+        let star =
+            Rect::from_center_size(img.right_bottom() + vec2(-51.0, 21.0), Vec2::splat(30.0));
+        if card_button(
+            ui,
+            star,
+            if clip.favorite {
+                Icon::Starred
+            } else {
+                Icon::Star
+            },
+            if clip.favorite {
+                "Remove from favorites"
+            } else {
+                "Add to favorites"
+            },
+            if clip.favorite {
+                theme::accent()
+            } else {
+                MUTED
+            },
+        )
+        .clicked()
+        {
+            self.toggle_favorite(&clip.path);
         }
         let mut trim = false;
         if show_actions {
@@ -769,7 +820,13 @@ impl MedalApp {
         {
             self.notify(error, true);
         }
-        if on_image.clicked() || title.clicked() || trim {
+        let modifiers = ui.input(|i| i.modifiers);
+        if self.page == Page::Library
+            && (on_image.clicked() || title.clicked())
+            && (modifiers.command || modifiers.shift)
+        {
+            self.select_clip(clip, modifiers.shift);
+        } else if on_image.clicked() || title.clicked() || trim {
             self.open_clip(ui.ctx(), clip.clone(), trim);
         }
     }
@@ -777,6 +834,10 @@ impl MedalApp {
     fn clip_menu(&mut self, ui: &mut egui::Ui, clip: &Clip) {
         ui.set_min_width(190.0);
         ui.spacing_mut().item_spacing.y = 3.0;
+        if self.page == Page::Library && ui.button("Select clip").clicked() {
+            ui.close();
+            self.select_clip(clip, false);
+        }
         if ui.button("Play clip").clicked() {
             ui.close();
             self.open_clip(ui.ctx(), clip.clone(), false);
@@ -817,7 +878,7 @@ impl MedalApp {
             .clicked()
         {
             ui.close();
-            self.request_local_delete(clip.clone());
+            self.request_local_deletes(vec![clip.clone()]);
         }
     }
 }

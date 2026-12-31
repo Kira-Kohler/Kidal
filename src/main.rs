@@ -21,6 +21,13 @@ mod process_audio;
 mod recorder;
 mod theme;
 
+const USER_AGENT: &str = concat!("Kidal/", env!("CARGO_PKG_VERSION"));
+const MEDAL_USER_AGENT: &str = concat!(
+    "Kidal/",
+    env!("CARGO_PKG_VERSION"),
+    " (Windows; string_id_v2)"
+);
+
 fn main() -> eframe::Result {
     let background = std::env::args_os().skip(1).any(|arg| arg == "--tray");
     let Some(_instance) = platform::tray::Instance::acquire(background) else {

@@ -328,7 +328,7 @@ fn download(mut progress: impl FnMut(usize)) -> Result<Vec<Game>, String> {
         .redirect(reqwest::redirect::Policy::none())
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(25))
-        .user_agent("Kidal/0.2.0")
+        .user_agent(crate::USER_AGENT)
         .build()
         .map_err(|_| UNAVAILABLE.to_owned())?;
     let mut offset = 0;

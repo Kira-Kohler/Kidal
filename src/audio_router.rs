@@ -24,7 +24,7 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows_core::Interface;
 
-const MAX_LAG_SECONDS: usize = 2;
+pub(crate) const CAPTURE_STALL: Duration = Duration::from_secs(4);
 const MIX_DELAY: u64 = TICKS_PER_SECOND / 10;
 
 struct Process {
@@ -271,7 +271,7 @@ impl AudioBuffer {
             channels,
             levels: None,
             timeline: Mutex::new(Timeline {
-                samples: vec![0.0; rate * channels * (MAX_LAG_SECONDS + 1)],
+                samples: vec![0.0; rate * channels * (CAPTURE_STALL.as_secs() as usize + 1)],
                 emitted: 0,
             }),
         }
@@ -296,6 +296,17 @@ impl AudioBuffer {
 
     fn epoch(&self) -> u64 {
         *self.epoch.get_or_init(qpc_100ns)
+    }
+
+    fn due_at(&self, frames: u64) -> u64 {
+        self.epoch() + MIX_DELAY + frames * TICKS_PER_SECOND / self.rate as u64
+    }
+
+    pub(crate) fn is_stalled(&self) -> bool {
+        self.timeline.lock().is_ok_and(|timeline| {
+            qpc_100ns().saturating_sub(self.due_at(timeline.emitted))
+                >= CAPTURE_STALL.as_secs() * TICKS_PER_SECOND
+        })
     }
 
     pub(crate) fn mix<T>(
@@ -402,18 +413,14 @@ impl AudioBuffer {
         let mut current = vec![0.0; block * self.channels];
         let mut next = vec![0.0; if levels.is_some() { current.len() } else { 0 }];
         let mut bytes = vec![0; current.len() * 4];
-        let start = self.epoch() + MIX_DELAY;
         let mut emitted = 0;
         while !stop.load(Ordering::Acquire) {
             check()?;
-            let due = start + emitted * TICKS_PER_SECOND / self.rate as u64;
+            let due = self.due_at(emitted);
             let now = qpc_100ns();
             if now < due {
                 std::thread::sleep(Duration::from_nanos((due - now).min(100_000) * 100));
                 continue;
-            }
-            if now - due > MAX_LAG_SECONDS as u64 * TICKS_PER_SECOND {
-                return Err("Audio fell out of sync. Lower the resolution or frame rate.".into());
             }
             emitted = self.read_block(&mut current, &mut next)?;
             if let Some(levels) = &mut levels {

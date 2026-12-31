@@ -137,10 +137,9 @@ impl Write for AudioSink {
                 .iter()
                 .map(|bytes| f32::from_le_bytes(*bytes)),
         );
-        self.samples.try_send(block).map_err(|e| match e {
-            mpsc::TrySendError::Full(_) => io::Error::other("Audio fell behind the video."),
-            mpsc::TrySendError::Disconnected(_) => io::Error::from(io::ErrorKind::BrokenPipe),
-        })?;
+        self.samples
+            .send(block)
+            .map_err(|_| io::Error::from(io::ErrorKind::BrokenPipe))?;
         Ok(data.len())
     }
 

@@ -15,6 +15,7 @@ impl MedalApp {
     }
 
     pub(super) fn navigate(&mut self, page: Page) {
+        self.selection = None;
         if self.page == Page::Chat && page != Page::Chat {
             self.online.leave_chat();
         }
@@ -131,7 +132,7 @@ impl MedalApp {
         }
     }
 
-    fn video_operation_busy(&self) -> bool {
+    pub(super) fn video_operation_busy(&self) -> bool {
         self.exporting
             || self.registrations > 0
             || self.share.is_uploading()

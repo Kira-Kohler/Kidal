@@ -54,7 +54,7 @@ Kidal keeps a rolling recording of the display you choose. Press the clip shortc
 | **App audio** | Give Discord, a browser or another app its own track, or record one system mix. |
 | **Microphone** | Keep the mic off, leave it open or hold a push-to-talk key. |
 | **Editor** | Trim a clip, mute tracks and adjust their levels. Export the result as a new MP4 with <kbd>Ctrl</kbd> + <kbd>S</kbd>. |
-| **Library** | Browse local folders, save favorites and revisit clips in your Medal albums. |
+| **Library** | Manage several local clips at once and revisit clips in your Medal albums. |
 | **Sharing** | Select a game and title, make an unlisted link or publish publicly. Send clips directly in Medal chat. |
 | **Community** | Find friends, follow profiles, check followers, watch stories and browse community clips. |
 | **System tray** | Close the window and keep clipping. Choose **Exit Kidal** from the tray menu to stop the app. |
@@ -102,6 +102,12 @@ To run Kidal or compile the optional native recorder, follow [Build from source]
 
 > [!TIP]
 > Want to turn down voice chat after a match? Before you play, go to **Capture → Video & audio → Separate apps** and select **Discord**. After recording, open **Audio mixer** and lower the Discord track. A single system mix cannot be separated afterwards.
+
+### Manage several clips
+
+In **Library → On this PC**, choose **Select** or Ctrl-click a clip. Shift-click selects a range. <kbd>Ctrl</kbd> + <kbd>A</kbd> selects all clips that match the current filters.
+
+Choose **Favorite**, **Unfavorite** or **Copy paths** to act on the selection. **Delete…** lets you review the files before moving them to the Windows Recycle Bin. These actions leave your online Medal clips unchanged. Press <kbd>Esc</kbd> to exit selection mode.
 
 <p align="center"><img src="docs/media/divider.svg" width="100%" alt=""></p>
 

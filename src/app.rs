@@ -7,6 +7,7 @@ mod mixer;
 mod oauth;
 mod onboarding;
 mod online;
+mod selection;
 mod settings;
 mod share;
 mod shell;
@@ -108,14 +109,13 @@ enum SettingsSection {
 
 struct PreviewRequest {
     path: PathBuf,
-    size_bytes: u64,
-    created: i64,
+    version: Option<crate::platform::LocalClipVersion>,
     needs_duration: bool,
 }
 
 impl PreviewRequest {
     fn matches(&self, clip: &Clip) -> bool {
-        self.path == clip.path && self.size_bytes == clip.size_bytes && self.created == clip.created
+        self.path == clip.path && self.version == clip.version
     }
 }
 
@@ -145,6 +145,7 @@ pub struct MedalApp {
     setup: onboarding::Setup,
     oauth: oauth::OAuth,
     deletion: deletion::Deletion,
+    selection: Option<selection::Selection>,
     page: Page,
     capture_section: CaptureSection,
     track_picker: audio_settings::TrackPicker,
@@ -318,6 +319,7 @@ impl MedalApp {
             startup_checked: false,
             startup_capture_pending: !setup.is_active(),
             deletion: deletion::Deletion::default(),
+            selection: None,
             setup,
             oauth: oauth::OAuth::default(),
             auth: AuthClient::new(library::app_data_dir()),
@@ -490,8 +492,7 @@ impl MedalApp {
         }
         let request = PreviewRequest {
             path: clip.path.clone(),
-            size_bytes: clip.size_bytes,
-            created: clip.created,
+            version: clip.version.clone(),
             needs_duration: clip.duration_seconds <= 0.0,
         };
         if self.preview_tx.try_send(request).is_ok() {
@@ -504,8 +505,8 @@ impl MedalApp {
         let mut unchanged = HashSet::new();
         for clip in &mut clips {
             if let Some(old) = previous.get(&clip.path)
-                && old.created == clip.created
-                && old.size_bytes == clip.size_bytes
+                && old.version.is_some()
+                && old.version == clip.version
             {
                 unchanged.insert(&clip.path);
                 if clip.duration_seconds <= 0.0 {
@@ -515,6 +516,9 @@ impl MedalApp {
         }
         self.textures
             .retain(|path, (texture, _)| texture.is_some() && unchanged.contains(path));
+        if let Some(selection) = &mut self.selection {
+            selection.retain_unchanged(&unchanged);
+        }
         self.games = clips.iter().map(|c| c.game.clone()).collect();
         self.games.sort();
         self.games.dedup();
@@ -718,6 +722,22 @@ impl MedalApp {
             }
             match event {
                 RecorderEvent::Starting => self.capture_starting = true,
+                RecorderEvent::Recovering {
+                    delay_seconds,
+                    encoder_error,
+                } => {
+                    self.capture_starting = true;
+                    if !self.capture_stopping {
+                        let message = if let Some(error) = encoder_error {
+                            format!("{error} Switching to the fallback recorder…")
+                        } else if delay_seconds == 0 {
+                            "Capture stalled. Restarting the replay buffer…".to_owned()
+                        } else {
+                            format!("Capture stalled. Retrying in {delay_seconds} s…")
+                        };
+                        self.notify(message, false);
+                    }
+                }
                 RecorderEvent::Started { encoder } => {
                     self.capture_starting = false;
                     self.encoder = encoder;

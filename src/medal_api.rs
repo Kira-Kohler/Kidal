@@ -286,7 +286,7 @@ impl ApiClient {
         headers.insert("Accept", HeaderValue::from_static("application/json"));
         headers.insert(
             "Medal-User-Agent",
-            HeaderValue::from_static("Kidal/0.2.0 (Windows; string_id_v2)"),
+            HeaderValue::from_static(crate::MEDAL_USER_AGENT),
         );
         let client = client_builder(Duration::from_secs(30))
             .default_headers(headers)
@@ -907,7 +907,7 @@ fn client_builder(timeout: Duration) -> reqwest::blocking::ClientBuilder {
         .connect_timeout(Duration::from_secs(10))
         .timeout(timeout)
         .redirect(reqwest::redirect::Policy::none())
-        .user_agent("Kidal/0.2.0")
+        .user_agent(crate::USER_AGENT)
 }
 
 fn client_identifier() -> Result<String, String> {
